@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAME ARENA</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b19;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ text-align:center;padding:35px 15px 20px;
+ background:radial-gradient(circle,#24205a,#080b19 70%);
+}
+.logo{width:180px;height:130px;max-width:90%}
+.logo path{
+ fill:none;stroke-width:8;stroke-linecap:round;
+ stroke-linejoin:round;stroke-dasharray:500;
+ stroke-dashoffset:500;
+ animation:draw 2.5s ease forwards;
+}
+.logo .a{stroke:#00eaff}
+.logo .k{stroke:#ff32b8;animation-delay:1s}
+@keyframes draw{to{stroke-dashoffset:0}}
+h1{
+ font-size:clamp(30px,8vw,48px);
+ margin:8px 0;
+ background:linear-gradient(90deg,#00eaff,#ff32b8,#ffdf36);
+ color:transparent;background-clip:text;
+ letter-spacing:3px;
+ animation:show 1.5s ease both;
+}
+@keyframes show{from{opacity:0;transform:translateY(20px)}
+to{opacity:1;transform:translateY(0)}}
+header p{color:#b9c3e5}
+main{max-width:1000px;margin:auto;padding:20px}
+h2{text-align:center;color:#00eaff}
+.games{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:17px;margin-top:20px
+}
+.game{
+ background:linear-gradient(145deg,#1b2141,#10152b);
+ border:1px solid #353d70;border-radius:18px;
+ padding:20px;text-align:center;
+ box-shadow:0 8px 25px #0006;
+}
+.emoji{font-size:55px}
+.game h3{font-size:22px;margin:10px}
+.game p{color:#b8c1dc;min-height:40px}
+button{
+ border:0;border-radius:10px;padding:12px 15px;
+ margin:5px;font-size:14px;font-weight:bold;
+ cursor:pointer;color:#07101d;
+ background:linear-gradient(90deg,#00eaff,#7dffca);
+}
+button.online{background:linear-gradient(90deg,#ff32b8,#ff8b45);color:white}
+button:active{transform:scale(.96)}
+#message{
+ display:none;text-align:center;margin:20px auto;
+ padding:15px;background:#20284b;border-radius:12px;
+ color:#fff;max-width:600px
+}
+footer{text-align:center;color:#8490b5;padding:25px}
+</style>
+</head>
+<body>
+<header>
+ <svg class="logo" viewBox="0 0 200 140">
+  <path class="a" d="M20 115 L65 15 L110 115 M39 75 L91 75"/>
+  <path class="k" d="M120 15 L120 115 M120 72 L180 15 M120 72 L180 125"/>
+ </svg>
+ <h1>GAME ARENA</h1>
+ <p>PLAY • COMPETE • WIN</p>
+</header>
+
+<main>
+ <h2>🎮 CHOOSE YOUR GAME</h2>
+ <div class="games">
+  <section class="game">
+   <div class="emoji">🏎️</div>
+   <h3>CAR RACING</h3>
+   <p>Race against opponents and test your driving skills.</p>
+   <button onclick="choose('Car Racing','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Car Racing','Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🪖</div>
+   <h3>BATTLE ROYALE</h3>
+   <p>Explore, collect loot and fight to survive.</p>
+   <button onclick="choose('Battle Royale','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Battle Royale','Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🏃</div>
+   <h3>ENDLESS RUNNER</h3>
+   <p>Run, jump, dodge and customize your character.</p>
+   <button onclick="choose('Endless Runner','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Endless Runner','Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🎲</div>
+   <h3>LUDO</h3>
+   <p>Play with friends or challenge computer players.</p>
+   <button onclick="choose('Ludo','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Ludo','Online')">PLAY ONLINE</button>
+  </section>
+ </div>
+ <div id="message"></div>
+</main>
+<footer>© 2026 GAME ARENA | LET'S PLAY!</footer>
+
+<script>
+function choose(game,mode){
+ const box=document.getElementById('message');
+ box.style.display='block';
+ box.innerHTML='<strong>'+game+'</strong><br>'+
+ (mode==='Offline'
+ ?'Offline game mode selected. Playable game is coming next!'
+ :'Online multiplayer mode selected. Online rooms are coming next!');
+ box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+</script>
+</body>
+</html>
