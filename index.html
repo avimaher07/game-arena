@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GAME ARENA</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b19;color:white;
+ font-family:Arial,sans-serif;
+}
+
+/* ---------- EXISTING GAME ARENA HUB STYLES ---------- */
+#arenaHub{
+ min-height:100vh;
+}
+#arenaHub.hidden{
+ display:none;
+}
+header{
+ text-align:center;padding:35px 15px 20px;
+ background:radial-gradient(circle,#24205a,#080b19 70%);
+}
+.logo{width:180px;height:130px;max-width:90%}
+.logo path{
+ fill:none;stroke-width:8;stroke-linecap:round;
+ stroke-linejoin:round;stroke-dasharray:500;
+ stroke-dashoffset:500;
+ animation:draw 2.5s ease forwards;
+}
+.logo .a{stroke:#00eaff}
+.logo .k{stroke:#ff32b8;animation-delay:1s}
+@keyframes draw{to{stroke-dashoffset:0}}
+h1{
+ font-size:clamp(30px,8vw,48px);
+ margin:8px 0;
+ background:linear-gradient(90deg,#00eaff,#ff32b8,#ffdf36);
+ color:transparent;background-clip:text;
+ letter-spacing:3px;
+ animation:show 1.5s ease both;
+}
+@keyframes show{from{opacity:0;transform:translateY(20px)}
+to{opacity:1;transform:translateY(0)}}
+header p{color:#b9c3e5}
+main{max-width:1000px;margin:auto;padding:20px}
+h2{text-align:center;color:#00eaff}
+.games{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:17px;margin-top:20px
+}
+.game{
+ background:linear-gradient(145deg,#1b2141,#10152b);
+ border:1px solid #353d70;border-radius:18px;
+ padding:20px;text-align:center;
+ box-shadow:0 8px 25px #0006;
+}
+.emoji{font-size:55px}
+.game h3{font-size:22px;margin:10px}
+.game p{color:#b8c1dc;min-height:40px}
+button{
+ border:0;border-radius:10px;padding:12px 15px;
+ margin:5px;font-size:14px;font-weight:bold;
+ cursor:pointer;color:#07101d;
+ background:linear-gradient(90deg,#00eaff,#7dffca);
+}
+button.online{background:linear-gradient(90deg,#ff32b8,#ff8b45);color:white}
+button:active{transform:scale(.96)}
+#message{
+ display:none;text-align:center;margin:20px auto;
+ padding:15px;background:#20284b;border-radius:12px;
+ color:#fff;max-width:600px
+}
+footer{text-align:center;color:#8490b5;padding:25px}
+
+/* ---------- CAR RACING MODE STYLES ---------- */
+#racingApp{
+ display:none;
+ position:fixed;
+ inset:0;
+ width:100vw;
+ height:100vh;
+ overflow:hidden;
+ background:#080b19;
+ user-select:none;
+ -webkit-user-select:none;
+ touch-action:manipulation;
+}
+#racingApp.active{
+ display:block;
+}
+#gameCanvas{
+ display:block;
+ width:100vw;
+ height:100vh;
+}
+.hud{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:10;
+}
+.top-left{
+ position:fixed;
+ top:12px;
+ left:12px;
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+}
+.stat-box{
+ background:rgba(16,23,38,0.88);
+ border:1px solid rgba(255,255,255,0.15);
+ backdrop-filter:blur(8px);
+ border-radius:12px;
+ padding:8px 11px;
+ min-width:86px;
+}
+.stat-label{
+ font-size:10px;
+ text-transform:uppercase;
+ letter-spacing:0.05em;
+ color:#94a3b8;
+}
+.stat-value{
+ font-size:16px;
+ font-weight:bold;
+ margin-top:2px;
+ color:#f8fafc;
+}
+.top-right{
+ position:fixed;
+ top:12px;
+ right:12px;
+ display:flex;
+ flex-direction:column;
+ align-items:flex-end;
+ gap:8px;
+}
+.hud-btn{
+ pointer-events:auto;
+ background:rgba(16,23,38,0.9);
+ color:#f8fafc;
+ border:1px solid rgba(255,255,255,0.18);
+ border-radius:10px;
+ padding:8px 11px;
+ margin:0;
+ font-size:12px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.minimap-wrap{
+ background:rgba(16,23,38,0.9);
+ border:1px solid rgba(255,255,255,0.16);
+ border-radius:14px;
+ padding:8px;
+}
+#minimapCanvas{
+ display:block;
+ width:110px;
+ height:180px;
+ border-radius:8px;
+ background:rgba(15,23,42,0.95);
+}
+.controls{
+ position:fixed;
+ left:0;
+ right:0;
+ bottom:16px;
+ padding:0 16px;
+ display:flex;
+ justify-content:space-between;
+ align-items:flex-end;
+ z-index:15;
+ pointer-events:none;
+}
+.steer-area,.pedal-area{
+ display:flex;
+ gap:10px;
+ align-items:center;
+ pointer-events:auto;
+}
+.touch-btn{
+ width:72px;
+ height:72px;
+ margin:0;
+ border-radius:18px;
+ border:1px solid rgba(255,255,255,0.22);
+ background:rgba(15,23,42,0.78);
+ color:#fff;
+ font-size:13px;
+ font-weight:bold;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+}
+.touch-btn.active,.touch-btn:active{
+ transform:scale(0.95);
+ background:rgba(249,115,22,0.92);
+}
+.pedal-btn.gas{
+ height:84px;
+ width:80px;
+ background:rgba(22,163,74,0.82);
+ color:#fff;
+}
+.pedal-btn.gas.active,.pedal-btn.gas:active{
+ background:rgba(34,197,94,0.98);
+}
+.pedal-btn.brake{
+ height:72px;
+ width:72px;
+ background:rgba(220,38,38,0.82);
+ color:#fff;
+}
+.pedal-btn.brake.active,.pedal-btn.brake:active{
+ background:rgba(239,68,68,0.98);
+}
+.steering-wheel{
+ width:108px;
+ height:108px;
+ border-radius:50%;
+ border:6px solid rgba(255,255,255,0.28);
+ background:radial-gradient(circle at 35% 35%,rgba(30,41,59,0.92),rgba(15,23,42,0.9));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ position:relative;
+ cursor:grab;
+ touch-action:none;
+}
+.steering-wheel::before{
+ content:"";
+ position:absolute;
+ width:82%;
+ height:10px;
+ background:rgba(255,255,255,0.25);
+ border-radius:6px;
+}
+.steering-wheel::after{
+ content:"STEER";
+ position:relative;
+ z-index:2;
+ font-size:11px;
+ font-weight:bold;
+ background:rgba(15,23,42,0.95);
+ color:#fff;
+ padding:4px 8px;
+ border-radius:999px;
+ border:1px solid rgba(255,255,255,0.2);
+}
+.overlay{
+ position:fixed;
+ inset:0;
+ background:rgba(4,7,14,0.82);
+ backdrop-filter:blur(8px);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:30;
+ padding:14px;
+ overflow-y:auto;
+}
+.overlay.hidden{
+ display:none;
+}
+.r-card{
+ width:100%;
+ max-width:780px;
+ background:#111827;
+ border:1px solid rgba(255,255,255,0.15);
+ border-radius:20px;
+ padding:20px;
+ max-height:92vh;
+ overflow-y:auto;
+}
+.r-subtitle{
+ color:#94a3b8;
+ font-size:13px;
+ margin:6px 0 14px;
+}
+.sec-title{
+ font-size:12px;
+ font-weight:bold;
+ text-transform:uppercase;
+ letter-spacing:0.06em;
+ color:#cbd5e1;
+ margin:14px 0 8px;
+}
+.grid-cars{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+ gap:10px;
+}
+.grid-views{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+ gap:10px;
+}
+.choice-btn{
+ text-align:left;
+ background:#1e293b;
+ border:1.5px solid rgba(255,255,255,0.12);
+ border-radius:14px;
+ padding:12px;
+ margin:0;
+ color:#f8fafc;
+ cursor:pointer;
+}
+.choice-btn.selected{
+ border-color:#f97316;
+ background:rgba(249,115,22,0.2);
+}
+.choice-name{font-weight:bold;font-size:14px}
+.choice-meta{font-size:11px;color:#94a3b8;margin-top:4px}
+.action-row{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:18px;
+ justify-content:space-between;
+ align-items:center;
+}
+.primary-btn{
+ background:linear-gradient(90deg,#f97316,#ea580c);
+ color:#fff;
+ margin:0;
+}
+.secondary-btn{
+ background:#1e293b;
+ color:#f8fafc;
+ border:1px solid rgba(255,255,255,0.16);
+ margin:0;
+}
+.setting-item{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:12px 14px;
+ background:#1e293b;
+ border-radius:12px;
+ margin-bottom:10px;
+}
+.badge{
+ display:inline-block;
+ padding:4px 10px;
+ border-radius:999px;
+ background:rgba(34,197,94,0.16);
+ color:#86efac;
+ font-size:12px;
+ font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<!-- EXISTING GAME ARENA HUB -->
+<div id="arenaHub">
+<header>
+ <svg class="logo" viewBox="0 0 200 140">
+  <path class="a" d="M20 115 L65 15 L110 115 M39 75 L91 75"/>
+  <path class="k" d="M120 15 L120 115 M120 72 L180 15 M120 72 L180 125"/>
+ </svg>
+ <h1>GAME ARENA</h1>
+ <p>PLAY • COMPETE • WIN</p>
+</header>
+
+<main>
+ <h2>🎮 CHOOSE YOUR GAME</h2>
+ <div class="games">
+  <section class="game">
+   <div class="emoji">🏎️</div>
+   <h3>CAR RACING</h3>
+   <p>Race against opponents and test your driving skills.</p>
+   <button onclick="openCarRacing('Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="openCarRacing('Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🪖</div>
+   <h3>BATTLE ROYALE</h3>
+   <p>Explore, collect loot and fight to survive.</p>
+   <button onclick="choose('Battle Royale','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Battle Royale','Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🏃</div>
+   <h3>ENDLESS RUNNER</h3>
+   <p>Run, jump, dodge and customize your character.</p>
+   <button onclick="choose('Endless Runner','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Endless Runner','Online')">PLAY ONLINE</button>
+  </section>
+
+  <section class="game">
+   <div class="emoji">🎲</div>
+   <h3>LUDO</h3>
+   <p>Play with friends or challenge computer players.</p>
+   <button onclick="choose('Ludo','Offline')">PLAY OFFLINE</button>
+   <button class="online" onclick="choose('Ludo','Online')">PLAY ONLINE</button>
+  </section>
+ </div>
+ <div id="message"></div>
+</main>
+<footer>© 2026 GAME ARENA | LET'S PLAY!</footer>
+</div>
+
+<!-- INTEGRATED CAR RACING GAME -->
+<div id="racingApp">
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div class="top-left">
+      <div class="stat-box">
+        <div class="stat-label">Level</div>
+        <div class="stat-value" id="hudLevel">1</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Position</div>
+        <div class="stat-value" id="hudPos">1 / 4</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="hudSpeed">0 km/h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Condition</div>
+        <div class="stat-value" id="hudHealth">100%</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="hud-btn" id="backToArenaBtn">🏠 Arena</button>
+        <button class="hud-btn" id="openSettingsHudBtn">⚙️ Settings</button>
+        <button class="hud-btn" id="garageHudBtn">🚗 Garage</button>
+      </div>
+      <div class="minimap-wrap">
+        <canvas id="minimapCanvas" width="110" height="180"></canvas>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:6px;text-align:center;" id="hudFinishDist">
+          Finish: 800m
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="steer-area" id="steerContainer"></div>
+    <div class="pedal-area">
+      <button class="touch-btn pedal-btn brake" id="btnBrake">BRAKE</button>
+      <button class="touch-btn pedal-btn gas" id="btnGas">RES</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="lobbyModal">
+    <div class="r-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="text-align:left;margin:0;color:#fff;">🏎️ CAR RACING</h2>
+          <p class="r-subtitle" id="modeSubtitle">Choose car & roadside view. Pre-race phonk plays before start.</p>
+        </div>
+        <span class="badge" id="musicStatusBadge">♪ Phonk Ready</span>
+      </div>
+
+      <div class="sec-title">1. Select Car</div>
+      <div class="grid-cars" id="carList"></div>
+
+      <div class="sec-title">2. Roadside View</div>
+      <div class="grid-views" id="viewList"></div>
+
+      <div class="action-row">
+        <button class="secondary-btn" id="openSettingsLobbyBtn">⚙️ Controls & Music</button>
+        <button class="primary-btn" id="startRaceBtn">▶ Start Race</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="settingsModal">
+    <div class="r-card" style="max-width:460px;">
+      <h2 style="text-align:left;margin:0 0 6px;color:#fff;">⚙️ Settings</h2>
+      <p class="r-subtitle">Switch steering type or toggle music.</p>
+
+      <div class="setting-item">
+        <div>
+          <div style="font-weight:bold;">Steering Type</div>
+          <div style="font-size:12px;color:#94a3b8;">Steering Wheel or Left / Right Buttons</div>
+        </div>
+        <button class="secondary-btn" id="toggleControlModeBtn">Steering Wheel</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div style="font-weight:bold;">Background Music</div>
+          <div style="font-size:12px;color:#94a3b8;">Pre-race Phonk Music</div>
+        </div>
+        <button class="secondary-btn" id="toggleMusicBtn">Music: ON</button>
+      </div>
+
+      <div class="action-row">
+        <span></span>
+        <button class="primary-btn" id="closeSettingsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="finishModal">
+    <div class="r-card" style="max-width:450px;text-align:center;">
+      <h2 id="finishTitle" style="margin:0 0 8px;color:#fff;">Level 1 Complete!</h2>
+      <p class="r-subtitle" id="finishSummary">You finished!</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+        <button class="secondary-btn" id="finishGarageBtn">Garage</button>
+        <button class="primary-btn" id="nextLevelBtn">Next Level →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function choose(game,mode){
+ const box=document.getElementById('message');
+ box.style.display='block';
+ box.innerHTML='<strong>'+game+'</strong><br>'+
+ (mode==='Offline'
+ ?'Offline game mode selected. Playable game is coming next!'
+ :'Online multiplayer mode selected. Online rooms are coming next!');
+ box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+// ---------------- CAR RACING ENGINE ----------------
+const CARS = [
+  { id: "thar", name: "Mahindra Thar", color: "#1f2937", roof: "#0f172a", accent: "#f97316", maxSpeed: 195, accel: 115, width: 46, height: 82, tag: "SUV" },
+  { id: "scorpio", name: "Scorpio", color: "#111827", roof: "#1e293b", accent: "#ef4444", maxSpeed: 205, accel: 122, width: 48, height: 86, tag: "SUV" },
+  { id: "swift", name: "Swift", color: "#dc2626", roof: "#ffffff", accent: "#f8fafc", maxSpeed: 190, accel: 128, width: 42, height: 74, tag: "HATCH" },
+  { id: "lambo", name: "Lamborghini", color: "#eab308", roof: "#111827", accent: "#fef08a", maxSpeed: 245, accel: 155, width: 46, height: 84, tag: "SUPER" },
+  { id: "defender", name: "Defender", color: "#2d4a3e", roof: "#e2e8f0", accent: "#a3e635", maxSpeed: 210, accel: 120, width: 48, height: 86, tag: "SUV" }
+];
+
+const VIEWS = [
+  { id: "city", name: "City", desc: "Buildings & street lights" },
+  { id: "ground", name: "Khali Maidan", desc: "Open ground & trees" },
+  { id: "desert", name: "Highway Dunes", desc: "Sandy open road" },
+  { id: "neon", name: "Night Neon", desc: "Dark night & neon poles" }
+];
+
+const rState = {
+  active: false,
+  mode: "lobby", // "lobby" | "racing" | "paused" | "finished"
+  playMode: "Offline",
+  selectedCarId: "thar",
+  selectedViewId: "city",
+  controlType: "steering", // "steering" | "buttons"
+  musicEnabled: true,
+  level: 1,
+  distance: 0,
+  targetDistance: 800,
+  roadOffset: 0,
+  input: { gas: false, brake: false, left: false, right: false, steerAxis: 0 },
+  player: null,
+  rivals: [],
+  sparks: []
+};
+
+const AudioEngine = {
+  ctx: null,
+  timerId: null,
+  step: 0,
+  ensureContext() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  },
+  playCowbell(freq = 580) {
+    if (!this.ctx || !rState.musicEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc1.type = "square";
+    osc2.type = "triangle";
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 1.48, now);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc1.connect(gain); osc2.connect(gain); gain.connect(this.ctx.destination);
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + 0.15); osc2.stop(now + 0.15);
+  },
+  play808(freq = 52, dur = 0.24) {
+    if (!this.ctx || !rState.musicEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq * 1.9, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.06);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  },
+  playSnare() {
+    if (!this.ctx || !rState.musicEnabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.08);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(1200, now);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    src.connect(hp); hp.connect(gain); gain.connect(this.ctx.destination);
+    src.start(now);
+  },
+  playCrash() {
+    if (!this.ctx || !rState.musicEnabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+    osc.connect(gain); gain.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + 0.24);
+  },
+  startPhonkLoop() {
+    this.stopPhonkLoop();
+    if (!rState.musicEnabled) return;
+    const notes = [52, 52, 61.7, 52, 46.25, 52, 69.3, 61.7];
+    const bells = [587, 0, 784, 587, 0, 880, 784, 587];
+    this.timerId = setInterval(() => {
+      if (!rState.active || !rState.musicEnabled || rState.mode !== "lobby") return;
+      this.ensureContext();
+      const idx = this.step % 8;
+      this.play808(notes[idx], 0.24);
+      if (idx === 2 || idx === 6) this.playSnare();
+      if (bells[idx] > 0) this.playCowbell(bells[idx]);
+      this.step++;
+    }, 175);
+  },
+  stopPhonkLoop() {
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  }
+};
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const minimapCanvas = document.getElementById("minimapCanvas");
+const mCtx = minimapCanvas.getContext("2d");
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function renderLobbyOptions() {
+  const carList = document.getElementById("carList");
+  carList.innerHTML = "";
+  CARS.forEach(car => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn" + (rState.selectedCarId === car.id ? " selected" : "");
+    btn.innerHTML = `<div class="choice-name">${car.name}</div><div class="choice-meta">${car.tag} • ${car.maxSpeed} km/h</div>`;
+    btn.onclick = () => {
+      AudioEngine.ensureContext();
+      AudioEngine.startPhonkLoop();
+      rState.selectedCarId = car.id;
+      renderLobbyOptions();
+    };
+    carList.appendChild(btn);
+  });
+
+  const viewList = document.getElementById("viewList");
+  viewList.innerHTML = "";
+  VIEWS.forEach(v => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn" + (rState.selectedViewId === v.id ? " selected" : "");
+    btn.innerHTML = `<div class="choice-name">${v.name}</div><div class="choice-meta">${v.desc}</div>`;
+    btn.onclick = () => {
+      AudioEngine.ensureContext();
+      AudioEngine.startPhonkLoop();
+      rState.selectedViewId = v.id;
+      renderLobbyOptions();
+    };
+    viewList.appendChild(btn);
+  });
+}
+
+function renderSteeringControls() {
+  const container = document.getElementById("steerContainer");
+  container.innerHTML = "";
+  if (rState.controlType === "steering") {
+    const wheel = document.createElement("div");
+    wheel.className = "steering-wheel";
+    container.appendChild(wheel);
+    setupSteeringWheel(wheel);
+  } else {
+    const leftBtn = document.createElement("button");
+    leftBtn.className = "touch-btn";
+    leftBtn.textContent = "◀ LEFT";
+    const rightBtn = document.createElement("button");
+    rightBtn.className = "touch-btn";
+    rightBtn.textContent = "RIGHT ▶";
+
+    const bindHold = (el, key) => {
+      const down = (e) => { e.preventDefault(); rState.input[key] = true; el.classList.add("active"); };
+      const up = (e) => { e.preventDefault(); rState.input[key] = false; el.classList.remove("active"); };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointerleave", up);
+      el.addEventListener("pointercancel", up);
+    };
+    bindHold(leftBtn, "left");
+    bindHold(rightBtn, "right");
+    container.appendChild(leftBtn);
+    container.appendChild(rightBtn);
+  }
+}
+
+function setupSteeringWheel(wheel) {
+  let dragging = false;
+  const updateWheel = (clientX, clientY) => {
+    const rect = wheel.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const rad = Math.atan2(clientY - cy, clientX - cx);
+    let deg = (rad * 180) / Math.PI + 90;
+    if (deg > 180) deg -= 360;
+    deg = Math.max(-75, Math.min(75, deg));
+    wheel.style.transform = `rotate(${deg}deg)`;
+    rState.input.steerAxis = deg / 75;
+  };
+  wheel.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    dragging = true;
+    wheel.setPointerCapture(e.pointerId);
+    updateWheel(e.clientX, e.clientY);
+  });
+  wheel.addEventListener("pointermove", (e) => { if (dragging) updateWheel(e.clientX, e.clientY); });
+  const release = () => {
+    dragging = false;
+    wheel.style.transform = "rotate(0deg)";
+    rState.input.steerAxis = 0;
+  };
+  wheel.addEventListener("pointerup", release);
+  wheel.addEventListener("pointercancel", release);
+}
+
+function bindPedal(id, key) {
+  const el = document.getElementById(id);
+  const down = (e) => { e.preventDefault(); AudioEngine.ensureContext(); rState.input[key] = true; el.classList.add("active"); };
+  const up = (e) => { e.preventDefault(); rState.input[key] = false; el.classList.remove("active"); };
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointerleave", up);
+  el.addEventListener("pointercancel", up);
+}
+bindPedal("btnGas", "gas");
+bindPedal("btnBrake", "brake");
+
+window.addEventListener("keydown", (e) => {
+  if (!rState.active) return;
+  if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") rState.input.gas = true;
+  if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") rState.input.brake = true;
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") rState.input.left = true;
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") rState.input.right = true;
+});
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") rState.input.gas = false;
+  if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") rState.input.brake = false;
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") rState.input.left = false;
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") rState.input.right = false;
+});
+
+function getRoadMetrics() {
+  const w = window.innerWidth;
+  const roadWidth = Math.min(440, Math.max(260, w * 0.44));
+  const roadLeft = (w - roadWidth) / 2;
+  const roadRight = roadLeft + roadWidth;
+  return { w, roadWidth, roadLeft, roadRight };
+}
+
+function initLevel(lvl) {
+  rState.level = lvl;
+  rState.distance = 0;
+  rState.targetDistance = 800 + (lvl - 1) * 650;
+  rState.sparks = [];
+
+  const { roadLeft, roadWidth } = getRoadMetrics();
+  const spec = CARS.find(c => c.id === rState.selectedCarId) || CARS[0];
+
+  rState.player = {
+    ...spec,
+    isPlayer: true,
+    x: roadLeft + roadWidth * 0.5,
+    speed: 0,
+    health: 100,
+    dents: [],
+    hitCooldown: 0,
+    progress: 0
+  };
+
+  const rivalPool = CARS.filter(c => c.id !== spec.id);
+  const lanes = [0.22, 0.5, 0.78];
+  rState.rivals = [0, 1, 2].map((idx) => {
+    const rc = rivalPool[idx % rivalPool.length];
+    return {
+      ...rc,
+      isPlayer: false,
+      x: roadLeft + roadWidth * lanes[idx],
+      laneTarget: lanes[idx],
+      laneTimer: 1.2 + idx * 0.7,
+      maxSpeed: Math.min(260, rc.maxSpeed - 12 + lvl * 8),
+      accel: rc.accel * 0.88,
+      speed: 75 + idx * 12,
+      progress: 35 + idx * 45,
+      dents: [],
+      hitCooldown: 0
+    };
+  });
+}
+
+function applyImpact(car, other = null) {
+  if (car.hitCooldown > 0) return;
+  car.hitCooldown = 0.45;
+  car.speed *= 0.56;
+  car.health = Math.max(15, car.health - 12);
+  car.dents.push({
+    rx: (Math.random() - 0.5) * (car.width * 0.65),
+    ry: (Math.random() - 0.5) * (car.height * 0.65),
+    r: 5 + Math.random() * 4
+  });
+  if (car.dents.length > 10) car.dents.shift();
+  if (car.isPlayer) {
+    AudioEngine.playCrash();
+    if (other) {
+      other.speed *= 0.75;
+      other.progress = Math.max(0, other.progress - 2.5);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    rState.sparks.push({
+      x: car.x + (Math.random() - 0.5) * car.width,
+      y: window.innerHeight * 0.72 + (Math.random() - 0.5) * 30,
+      vx: (Math.random() - 0.5) * 220,
+      vy: (Math.random() - 0.5) * 220,
+      life: 0.35
+    });
+  }
+}
+
+function updateRace(dt) {
+  const p = rState.player;
+  if (!p) return;
+  const { roadLeft, roadRight, roadWidth } = getRoadMetrics();
+  if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
+
+  let steer = rState.input.steerAxis;
+  if (rState.input.left) steer -= 1;
+  if (rState.input.right) steer += 1;
+  steer = Math.max(-1, Math.min(1, steer));
+
+  const damageFactor = 0.78 + 0.22 * (p.health / 100);
+  const effectiveMax = p.maxSpeed * damageFactor;
+
+  if (rState.input.gas) p.speed += p.accel * dt;
+  else if (rState.input.brake) p.speed -= p.accel * 1.45 * dt;
+  else p.speed -= 42 * dt;
+
+  p.speed = Math.max(0, Math.min(effectiveMax, p.speed));
+  p.x += steer * (240 * (0.35 + 0.65 * (p.speed / Math.max(40, p.maxSpeed)))) * dt;
+
+  const halfW = p.width / 2;
+  if (p.x - halfW < roadLeft + 8) {
+    p.x = roadLeft + 8 + halfW;
+    applyImpact(p);
+  } else if (p.x + halfW > roadRight - 8) {
+    p.x = roadRight - 8 - halfW;
+    applyImpact(p);
+  }
+
+  rState.distance += (p.speed * 0.22) * dt;
+  p.progress = rState.distance;
+  rState.roadOffset = (rState.roadOffset + p.speed * 2.4 * dt) % 120;
+
+  rState.rivals.forEach((r) => {
+    if (r.hitCooldown > 0) r.hitCooldown = Math.max(0, r.hitCooldown - dt);
+    r.laneTimer -= dt;
+    if (r.laneTimer <= 0) {
+      r.laneTimer = 1.4 + Math.random() * 1.8;
+      const lanes = [0.2, 0.42, 0.65, 0.82];
+      r.laneTarget = lanes[Math.floor(Math.random() * lanes.length)];
+    }
+    r.x += (roadLeft + roadWidth * r.laneTarget - r.x) * Math.min(1, dt * 2.4);
+    r.speed += (r.maxSpeed * 0.9 - r.speed) * Math.min(1, dt * 1.2);
+    r.progress += (r.speed * 0.22) * dt;
+
+    const relMeters = r.progress - p.progress;
+    if (Math.abs(-relMeters * 14) < (p.height + r.height) * 0.42 && Math.abs(p.x - r.x) < (p.width + r.width) * 0.44) {
+      applyImpact(p, r);
+      r.laneTarget = r.x < p.x ? 0.22 : 0.78;
+    }
+  });
+
+  rState.sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; });
+  rState.sparks = rState.sparks.filter(s => s.life > 0);
+
+  if (rState.distance >= rState.targetDistance) {
+    rState.mode = "finished";
+    const all = [p, ...rState.rivals].sort((a, b) => b.progress - a.progress);
+    const pos = all.findIndex(c => c.isPlayer) + 1;
+    document.getElementById("finishTitle").textContent = `Level ${rState.level} Complete!`;
+    document.getElementById("finishSummary").textContent =
+      `Target ${rState.targetDistance}m reached • Position: ${pos} / ${all.length}`;
+    document.getElementById("finishModal").classList.remove("hidden");
+  }
+}
+
+function drawScenery(roadLeft, roadRight, h) {
+  const view = rState.selectedViewId;
+  const offset = rState.roadOffset;
+  if (view === "city") {
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, roadLeft, h);
+    ctx.fillRect(roadRight, 0, window.innerWidth - roadRight, h);
+    for (let y = -140 + (offset % 140); y < h + 140; y += 140) {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(10, y, Math.max(20, roadLeft - 24), 108);
+      const rStart = roadRight + 14;
+      const rWidth = Math.max(20, window.innerWidth - roadRight - 24);
+      ctx.fillRect(rStart, y, rWidth, 108);
+    }
+  } else if (view === "ground") {
+    ctx.fillStyle = "#166534";
+    ctx.fillRect(0, 0, window.innerWidth, h);
+    for (let y = -120 + offset; y < h + 120; y += 120) {
+      ctx.fillStyle = "#15803d";
+      ctx.beginPath();
+      ctx.arc(roadLeft * 0.45, y, 22, 0, Math.PI * 2);
+      ctx.arc(roadRight + (window.innerWidth - roadRight) * 0.55, y + 50, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (view === "desert") {
+    ctx.fillStyle = "#b45309";
+    ctx.fillRect(0, 0, window.innerWidth, h);
+    for (let y = -120 + offset; y < h + 120; y += 120) {
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.ellipse(roadLeft * 0.5, y, 28, 14, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(roadRight + (window.innerWidth - roadRight) * 0.5, y + 60, 32, 16, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = "#050816";
+    ctx.fillRect(0, 0, window.innerWidth, h);
+    for (let y = -120 + offset; y < h + 120; y += 120) {
+      ctx.fillStyle = "#ec4899";
+      ctx.fillRect(roadLeft - 14, y, 5, 42);
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillRect(roadRight + 9, y + 30, 5, 42);
+    }
+  }
+}
+
+function drawCar(car, screenY) {
+  ctx.save();
+  ctx.translate(car.x, screenY);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+  ctx.beginPath();
+  ctx.roundRect(-car.width / 2 + 4, -car.height / 2 + 6, car.width, car.height, 10);
+  ctx.fill();
+
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(-car.width / 2 - 2, -car.height / 2 + 10, 7, 16);
+  ctx.fillRect(car.width / 2 - 5, -car.height / 2 + 10, 7, 16);
+  ctx.fillRect(-car.width / 2 - 2, car.height / 2 - 26, 7, 16);
+  ctx.fillRect(car.width / 2 - 5, car.height / 2 - 26, 7, 16);
+
+  ctx.fillStyle = car.color;
+  ctx.beginPath();
+  ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 10);
+  ctx.fill();
+
+  ctx.fillStyle = car.roof;
+  ctx.beginPath();
+  ctx.roundRect(-car.width * 0.36, -car.height * 0.22, car.width * 0.72, car.height * 0.48, 6);
+  ctx.fill();
+
+  ctx.fillStyle = car.accent;
+  ctx.fillRect(-car.width * 0.25, -car.height * 0.44, car.width * 0.5, 5);
+
+  car.dents.forEach(d => {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+    ctx.beginPath();
+    ctx.arc(d.rx, d.ry, d.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (!car.isPlayer) {
+    ctx.fillStyle = "rgba(15,23,42,0.75)";
+    ctx.fillRect(-32, -car.height / 2 - 19, 64, 14);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(car.name, 0, -car.height / 2 - 8);
+  }
+  ctx.restore();
+}
+
+function drawMinimap() {
+  const mw = minimapCanvas.width;
+  const mh = minimapCanvas.height;
+  mCtx.clearRect(0, 0, mw, mh);
+  const trackX = mw * 0.28;
+  const trackW = mw * 0.44;
+  const topPad = 16;
+  const usableH = mh - 32;
+
+  mCtx.fillStyle = "#334155";
+  mCtx.fillRect(trackX, topPad, trackW, usableH);
+  mCtx.fillStyle = "#22c55e";
+  mCtx.fillRect(trackX - 4, topPad - 3, trackW + 8, 5);
+
+  const { roadLeft, roadWidth } = getRoadMetrics();
+  const normX = (x) => trackX + Math.max(0.1, Math.min(0.9, (x - roadLeft) / roadWidth)) * trackW;
+  const normY = (prog) => topPad + usableH * (1 - Math.max(0, Math.min(1, prog / Math.max(1, rState.targetDistance))));
+
+  rState.rivals.forEach(r => {
+    mCtx.fillStyle = "#f97316";
+    mCtx.beginPath();
+    mCtx.arc(normX(r.x), normY(r.progress), 3.5, 0, Math.PI * 2);
+    mCtx.fill();
+  });
+
+  if (rState.player) {
+    mCtx.fillStyle = "#38bdf8";
+    mCtx.beginPath();
+    mCtx.arc(normX(rState.player.x), normY(rState.player.progress), 4.8, 0, Math.PI * 2);
+    mCtx.fill();
+  }
+}
+
+function renderGame() {
+  if (!rState.active) return;
+  const h = window.innerHeight;
+  const { roadLeft, roadRight, roadWidth } = getRoadMetrics();
+  drawScenery(roadLeft, roadRight, h);
+
+  ctx.fillStyle = rState.selectedViewId === "neon" ? "#111827" : "#27303f";
+  ctx.fillRect(roadLeft, 0, roadWidth, h);
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(roadLeft - 7, 0, 7, h);
+  ctx.fillRect(roadRight, 0, 7, h);
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([28, 28]);
+  ctx.lineDashOffset = -rState.roadOffset;
+  for (let i = 1; i < 3; i++) {
+    const lx = roadLeft + (roadWidth / 3) * i;
+    ctx.beginPath();
+    ctx.moveTo(lx, -40);
+    ctx.lineTo(lx, h + 40);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const remaining = Math.max(0, rState.targetDistance - rState.distance);
+  const finishY = h * 0.72 - remaining * 14;
+  if (finishY > -40 && finishY < h + 40) {
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(roadLeft, finishY, roadWidth, 12);
+  }
+
+  const playerY = h * 0.72;
+  rState.rivals.forEach(r => {
+    const ry = playerY - (r.progress - rState.player.progress) * 14;
+    if (ry > -120 && ry < h + 120) drawCar(r, ry);
+  });
+  if (rState.player) drawCar(rState.player, playerY);
+
+  rState.sparks.forEach(s => {
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(s.x, s.y, 4, 4);
+  });
+
+  if (rState.player) {
+    const all = [rState.player, ...rState.rivals].sort((a, b) => b.progress - a.progress);
+    const pos = all.findIndex(c => c.isPlayer) + 1;
+    document.getElementById("hudLevel").textContent = String(rState.level);
+    document.getElementById("hudPos").textContent = `${pos} / ${all.length}`;
+    document.getElementById("hudSpeed").textContent = `${Math.round(rState.player.speed)} km/h`;
+    document.getElementById("hudHealth").textContent = `${Math.round(rState.player.health)}%`;
+    document.getElementById("hudFinishDist").textContent = `Finish: ${Math.ceil(remaining)}m`;
+  }
+  drawMinimap();
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (rState.active && rState.mode === "racing") updateRace(dt);
+  if (rState.active) renderGame();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function openCarRacing(modeLabel) {
+  rState.active = true;
+  rState.mode = "lobby";
+  rState.playMode = modeLabel;
+  document.getElementById("modeSubtitle").textContent =
+    `Mode: ${modeLabel} • Choose car & roadside view. Pre-race phonk plays before start.`;
+  document.getElementById("arenaHub").classList.add("hidden");
+  document.getElementById("racingApp").classList.add("active");
+  document.getElementById("lobbyModal").classList.remove("hidden");
+  document.getElementById("finishModal").classList.add("hidden");
+  resizeCanvas();
+  renderLobbyOptions();
+  renderSteeringControls();
+  initLevel(1);
+  AudioEngine.ensureContext();
+  AudioEngine.startPhonkLoop();
+}
+
+document.getElementById("backToArenaBtn").onclick = () => {
+  AudioEngine.stopPhonkLoop();
+  rState.active = false;
+  rState.mode = "lobby";
+  document.getElementById("racingApp").classList.remove("active");
+  document.getElementById("arenaHub").classList.remove("hidden");
+};
+
+document.getElementById("startRaceBtn").onclick = () => {
+  AudioEngine.ensureContext();
+  AudioEngine.stopPhonkLoop();
+  initLevel(1);
+  rState.mode = "racing";
+  document.getElementById("lobbyModal").classList.add("hidden");
+  document.getElementById("finishModal").classList.add("hidden");
+};
+
+document.getElementById("nextLevelBtn").onclick = () => {
+  initLevel(rState.level + 1);
+  rState.mode = "racing";
+  document.getElementById("finishModal").classList.add("hidden");
+};
+
+const openGarage = () => {
+  rState.mode = "lobby";
+  document.getElementById("finishModal").classList.add("hidden");
+  document.getElementById("lobbyModal").classList.remove("hidden");
+  renderLobbyOptions();
+  AudioEngine.ensureContext();
+  AudioEngine.startPhonkLoop();
+};
+document.getElementById("garageHudBtn").onclick = openGarage;
+document.getElementById("finishGarageBtn").onclick = openGarage;
+
+const openSettings = () => {
+  if (rState.mode === "racing") rState.mode = "paused";
+  document.getElementById("settingsModal").classList.remove("hidden");
+};
+document.getElementById("openSettingsHudBtn").onclick = openSettings;
+document.getElementById("openSettingsLobbyBtn").onclick = () => {
+  AudioEngine.ensureContext();
+  AudioEngine.startPhonkLoop();
+  openSettings();
+};
+
+document.getElementById("closeSettingsBtn").onclick = () => {
+  document.getElementById("settingsModal").classList.add("hidden");
+  if (!document.getElementById("lobbyModal").classList.contains("hidden")) {
+    rState.mode = "lobby";
+    AudioEngine.startPhonkLoop();
+  } else if (document.getElementById("finishModal").classList.contains("hidden")) {
+    rState.mode = "racing";
+  }
+};
+
+document.getElementById("toggleControlModeBtn").onclick = (e) => {
+  rState.controlType = rState.controlType === "steering" ? "buttons" : "steering";
+  e.target.textContent = rState.controlType === "steering" ? "Steering Wheel" : "Left / Right Buttons";
+  renderSteeringControls();
+};
+
+document.getElementById("toggleMusicBtn").onclick = (e) => {
+  rState.musicEnabled = !rState.musicEnabled;
+  e.target.textContent = rState.musicEnabled ? "Music: ON" : "Music: OFF";
+  document.getElementById("musicStatusBadge").textContent = rState.musicEnabled ? "♪ Phonk ON" : "♪ Music OFF";
+  if (rState.musicEnabled && rState.mode === "lobby") AudioEngine.startPhonkLoop();
+  else if (!rState.musicEnabled) AudioEngine.stopPhonkLoop();
+};
+</script>
+</body>
+</html>
