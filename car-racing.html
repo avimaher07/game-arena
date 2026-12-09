@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Car Racing — GAME ARENA</title>
+  <style>
+    :root {
+      --bg: #080b19;
+      --panel: rgba(16, 23, 38, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .top-left {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 8px 12px;
+      min-width: 92px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    .top-right {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .minimap-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #minimapCanvas {
+      display: block;
+      width: 112px;
+      height: 184px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .steer-area, .pedal-area {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .touch-btn.active, .touch-btn:active {
+      transform: scale(0.95);
+      background: rgba(249, 115, 22, 0.9);
+      border-color: #fff;
+    }
+
+    .pedal-btn.gas {
+      height: 86px;
+      width: 82px;
+      background: rgba(22, 163, 74, 0.78);
+    }
+
+    .pedal-btn.gas.active, .pedal-btn.gas:active {
+      background: rgba(34, 197, 94, 0.96);
+    }
+
+    .pedal-btn.brake {
+      height: 74px;
+      width: 74px;
+      background: rgba(220, 38, 38, 0.78);
+    }
+
+    .pedal-btn.brake.active, .pedal-btn.brake:active {
+      background: rgba(239, 68, 68, 0.96);
+    }
+
+    .steering-wheel {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 6px solid rgba(255, 255, 255, 0.28);
+      background: radial-gradient(circle at 35% 35%, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.88));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .steering-wheel::before {
+      content: "";
+      position: absolute;
+      width: 82%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+
+    .steering-wheel::after {
+      content: "STEER";
+      position: relative;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      background: rgba(15, 23, 42, 0.92);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 14, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 780px;
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 14px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+      margin: 14px 0 8px;
+    }
+
+    .grid-cars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 10px;
+    }
+
+    .grid-views {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      background: #1e293b;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .choice-btn.selected {
+      border-color: var(--accent);
+      background: rgba(249, 115, 22, 0.18);
+    }
+
+    .choice-name {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .choice-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .primary-btn {
+      background: linear-gradient(90deg, #f97316, #ea580c);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #1e293b;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div class="top-left">
+      <div class="stat-box">
+        <div class="stat-label">Level</div>
+        <div class="stat-value" id="hudLevel">1</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Position</div>
+        <div class="stat-value" id="hudPos">1 / 4</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="hudSpeed">0 km/h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Condition</div>
+        <div class="stat-value" id="hudHealth">100%</div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+        <button class="hud-btn" onclick="location.href='index.html'">🏠 Home</button>
+        <button class="hud-btn" id="openSettingsHudBtn">⚙️ Settings</button>
+        <button class="hud-btn" id="garageHudBtn">🚗 Garage</button>
+      </div>
+      <div class="minimap-wrap">
+        <canvas id="minimapCanvas" width="112" height="184"></canvas>
+        <div style="font-size:11px; color:#cbd5e1; margin-top:6px; text-align:center;" id="hudFinishDist">
+          Finish: 800m
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controlsBar">
+    <div class="steer-area" id="steerContainer"></div>
+    <div class="pedal-area">
+      <button class="touch-btn pedal-btn brake" id="btnBrake">BRAKE</button>
+      <button class="touch-btn pedal-btn gas" id="btnGas">RES</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="lobbyModal">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <h1>🏎️ CAR RACING</h1>
+          <p class="subtitle" id="modeSubtitle">Select your car and roadside view. Pre-race phonk plays before start.</p>
+        </div>
+        <span class="badge" id="musicStatusBadge">♪ Phonk Ready</span>
+      </div>
+
+      <div class="section-title">1. Select Car</div>
+      <div class="grid-cars" id="carList"></div>
+
+      <div class="section-title">2. Roadside View</div>
+      <div class="grid-views" id="viewList"></div>
+
+      <div class="action-row">
+        <button class="secondary-btn" id="openSettingsLobbyBtn">⚙️ Controls & Music</button>
+        <button class="primary-btn" id="startRaceBtn">▶ Start Race</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="settingsModal">
+    <div class="card" style="max-width:480px;">
+      <h2>⚙️ Settings</h2>
+      <p class="subtitle">Switch steering type or toggle background music.</p>
+
+      <div class="setting-item">
+        <div>
+          <div style="font-weight:bold;">Steering Type</div>
+          <div style="font-size:12px; color:#94a3b8;">Steering Wheel or Left / Right Buttons</div>
+        </div>
+        <button class="secondary-btn" id="toggleControlModeBtn">Steering Wheel</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div style="font-weight:bold;">Background Music</div>
+          <div style="font-size:12px; color:#94a3b8;">Pre-race Phonk & Audio</div>
+        </div>
+        <button class="secondary-btn" id="toggleMusicBtn">Music: ON</button>
+      </div>
+
+      <div class="action-row">
+        <span></span>
+        <button class="primary-btn" id="closeSettingsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="finishModal">
+    <div class="card" style="max-width:460px; text-align:center;">
+      <h2 id="finishTitle">Level 1 Complete!</h2>
+      <p class="subtitle" id="finishSummary">You finished!</p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+        <button class="secondary-btn" id="finishGarageBtn">Garage</button>
+        <button class="primary-btn" id="nextLevelBtn">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const playMode = urlParams.get("mode") === "online" ? "Online" : "Offline";
+    document.getElementById("modeSubtitle").textContent =
+      `Mode: ${playMode} • Choose car & roadside view. Pre-race phonk beat plays before start.`;
+
+    const CARS = [
+      { id: "thar", name: "Mahindra Thar", color: "#1f2937", roof: "#0f172a", accent: "#f97316", maxSpeed: 195, accel: 115, width: 46, height: 82, tag: "SUV" },
+      { id: "scorpio", name: "Scorpio", color: "#111827", roof: "#1e293b", accent: "#ef4444", maxSpeed: 205, accel: 122, width: 48, height: 86, tag: "SUV" },
+      { id: "swift", name: "Swift", color: "#dc2626", roof: "#ffffff", accent: "#f8fafc", maxSpeed: 190, accel: 128, width: 42, height: 74, tag: "HATCH" },
+      { id: "lambo", name: "Lamborghini", color: "#eab308", roof: "#111827", accent: "#fef08a", maxSpeed: 245, accel: 155, width: 46, height: 84, tag: "SUPER" },
+      { id: "defender", name: "Defender", color: "#2d4a3e", roof: "#e2e8f0", accent: "#a3e635", maxSpeed: 210, accel: 120, width: 48, height: 86, tag: "SUV" }
+    ];
+
+    const VIEWS = [
+      { id: "city", name: "City", desc: "Buildings & street lights" },
+      { id: "ground", name: "Khali Maidan", desc: "Open ground & trees" },
+      { id: "desert", name: "Highway Dunes", desc: "Sandy open road" },
+      { id: "neon", name: "Night Neon", desc: "Dark night & neon poles" }
+    ];
+
+    const state = {
+      mode: "lobby",
+      selectedCarId: "thar",
+      selectedViewId: "city",
+      controlType: "steering",
+      musicEnabled: true,
+      level: 1,
+      distance: 0,
+      targetDistance: 800,
+      roadOffset: 0,
+      input: { gas: false, brake: false, left: false, right: false, steerAxis: 0 },
+      player: null,
+      rivals: [],
+      sparks: []
+    };
+
+    const AudioEngine = {
+      ctx: null,
+      timerId: null,
+      step: 0,
+      ensureContext() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playCowbell(freq = 580) {
+        if (!this.ctx || !state.musicEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc1.type = "square";
+        osc2.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.48, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc1.connect(gain); osc2.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + 0.15); osc2.stop(now + 0.15);
+      },
+      play808(freq = 52, dur = 0.24) {
+        if (!this.ctx || !state.musicEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * 1.9, now);
+        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.06);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+      playSnare() {
+        if (!this.ctx || !state.musicEnabled) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.08);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(1200, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        src.connect(hp); hp.connect(gain); gain.connect(this.ctx.destination);
+        src.start(now);
+      },
+      playCrash() {
+        if (!this.ctx || !state.musicEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.24);
+      },
+      startPhonkLoop() {
+        this.stopPhonkLoop();
+        if (!state.musicEnabled) return;
+        const notes = [52, 52, 61.7, 52, 46.25, 52, 69.3, 61.7];
+        const bells = [587, 0, 784, 587, 0, 880, 784, 587];
+        this.timerId = setInterval(() => {
+          if (!state.musicEnabled || state.mode !== "lobby") return;
+          this.ensureContext();
+          const idx = this.step % 8;
+          this.play808(notes[idx], 0.24);
+          if (idx === 2 || idx === 6) this.playSnare();
+          if (bells[idx] > 0) this.playCowbell(bells[idx]);
+          this.step++;
+        }, 175);
+      },
+      stopPhonkLoop() {
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+      }
+    };
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const minimapCanvas = document.getElementById("minimapCanvas");
+    const mCtx = minimapCanvas.getContext("2d");
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function renderLobbyOptions() {
+      const carList = document.getElementById("carList");
+      carList.innerHTML = "";
+      CARS.forEach(car => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn" + (state.selectedCarId === car.id ? " selected" : "");
+        btn.innerHTML = `
+          <div class="choice-name">${car.name}</div>
+          <div class="choice-meta">${car.tag} • ${car.maxSpeed} km/h</div>
+        `;
+        btn.onclick = () => {
+          AudioEngine.ensureContext();
+          AudioEngine.startPhonkLoop();
+          state.selectedCarId = car.id;
+          renderLobbyOptions();
+        };
+        carList.appendChild(btn);
+      });
+
+      const viewList = document.getElementById("viewList");
+      viewList.innerHTML = "";
+      VIEWS.forEach(v => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn" + (state.selectedViewId === v.id ? " selected" : "");
+        btn.innerHTML = `
+          <div class="choice-name">${v.name}</div>
+          <div class="choice-meta">${v.desc}</div>
+        `;
+        btn.onclick = () => {
+          AudioEngine.ensureContext();
+          AudioEngine.startPhonkLoop();
+          state.selectedViewId = v.id;
+          renderLobbyOptions();
+        };
+        viewList.appendChild(btn);
+      });
+    }
+
+    function renderSteeringControls() {
+      const container = document.getElementById("steerContainer");
+      container.innerHTML = "";
+      if (state.controlType === "steering") {
+        const wheel = document.createElement("div");
+        wheel.className = "steering-wheel";
+        container.appendChild(wheel);
+        setupSteeringWheel(wheel);
+      } else {
+        const leftBtn = document.createElement("button");
+        leftBtn.className = "touch-btn";
+        leftBtn.textContent = "◀ LEFT";
+        const rightBtn = document.createElement("button");
+        rightBtn.className = "touch-btn";
+        rightBtn.textContent = "RIGHT ▶";
+
+        const bindHold = (el, key) => {
+          const down = (e) => { e.preventDefault(); state.input[key] = true; el.classList.add("active"); };
+          const up = (e) => { e.preventDefault(); state.input[key] = false; el.classList.remove("active"); };
+          el.addEventListener("pointerdown", down);
+          el.addEventListener("pointerup", up);
+          el.addEventListener("pointerleave", up);
+          el.addEventListener("pointercancel", up);
+        };
+        bindHold(leftBtn, "left");
+        bindHold(rightBtn, "right");
+        container.appendChild(leftBtn);
+        container.appendChild(rightBtn);
+      }
+    }
+
+    function setupSteeringWheel(wheel) {
+      let dragging = false;
+      const updateWheel = (clientX, clientY) => {
+        const rect = wheel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const rad = Math.atan2(clientY - cy, clientX - cx);
+        let deg = (rad * 180) / Math.PI + 90;
+        if (deg > 180) deg -= 360;
+        deg = Math.max(-75, Math.min(75, deg));
+        wheel.style.transform = `rotate(${deg}deg)`;
+        state.input.steerAxis = deg / 75;
+      };
+
+      wheel.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        dragging = true;
+        wheel.setPointerCapture(e.pointerId);
+        updateWheel(e.clientX, e.clientY);
+      });
+      wheel.addEventListener("pointermove", (e) => {
+        if (dragging) updateWheel(e.clientX, e.clientY);
+      });
+      const release = () => {
+        dragging = false;
+        wheel.style.transform = "rotate(0deg)";
+        state.input.steerAxis = 0;
+      };
+      wheel.addEventListener("pointerup", release);
+      wheel.addEventListener("pointercancel", release);
+    }
+
+    function bindPedal(id, key) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); AudioEngine.ensureContext(); state.input[key] = true; el.classList.add("active"); };
+      const up = (e) => { e.preventDefault(); state.input[key] = false; el.classList.remove("active"); };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointerleave", up);
+      el.addEventListener("pointercancel", up);
+    }
+    bindPedal("btnGas", "gas");
+    bindPedal("btnBrake", "brake");
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") state.input.gas = true;
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") state.input.brake = true;
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") state.input.left = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") state.input.right = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") state.input.gas = false;
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") state.input.brake = false;
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") state.input.left = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") state.input.right = false;
+    });
+
+    function getRoadMetrics() {
+      const w = window.innerWidth;
+      const roadWidth = Math.min(440, Math.max(260, w * 0.44));
+      const roadLeft = (w - roadWidth) / 2;
+      const roadRight = roadLeft + roadWidth;
+      return { w, roadWidth, roadLeft, roadRight };
+    }
+
+    function initLevel(lvl) {
+      state.level = lvl;
+      state.distance = 0;
+      state.targetDistance = 800 + (lvl - 1) * 650;
+      state.sparks = [];
+
+      const { roadLeft, roadWidth } = getRoadMetrics();
+      const spec = CARS.find(c => c.id === state.selectedCarId) || CARS[0];
+
+      state.player = {
+        ...spec,
+        isPlayer: true,
+        x: roadLeft + roadWidth * 0.5,
+        speed: 0,
+        health: 100,
+        dents: [],
+        hitCooldown: 0,
+        progress: 0
+      };
+
+      const rivalPool = CARS.filter(c => c.id !== spec.id);
+      const lanes = [0.22, 0.5, 0.78];
+      state.rivals = [0, 1, 2].map((idx) => {
+        const rc = rivalPool[idx % rivalPool.length];
+        return {
+          ...rc,
+          isPlayer: false,
+          x: roadLeft + roadWidth * lanes[idx],
+          laneTarget: lanes[idx],
+          laneTimer: 1.2 + idx * 0.7,
+          maxSpeed: Math.min(260, rc.maxSpeed - 12 + lvl * 8),
+          accel: rc.accel * 0.88,
+          speed: 75 + idx * 12,
+          progress: 35 + idx * 45,
+          dents: [],
+          hitCooldown: 0
+        };
+      });
+    }
+
+    function applyImpact(car, other = null) {
+      if (car.hitCooldown > 0) return;
+      car.hitCooldown = 0.45;
+      car.speed *= 0.56;
+      car.health = Math.max(15, car.health - 12);
+      car.dents.push({
+        rx: (Math.random() - 0.5) * (car.width * 0.65),
+        ry: (Math.random() - 0.5) * (car.height * 0.65),
+        r: 5 + Math.random() * 4
+      });
+      if (car.dents.length > 10) car.dents.shift();
+      if (car.isPlayer) {
+        AudioEngine.playCrash();
+        if (other) {
+          other.speed *= 0.75;
+          other.progress = Math.max(0, other.progress - 2.5);
+        }
+      }
+      for (let i = 0; i < 10; i++) {
+        state.sparks.push({
+          x: car.x + (Math.random() - 0.5) * car.width,
+          y: window.innerHeight * 0.72 + (Math.random() - 0.5) * 30,
+          vx: (Math.random() - 0.5) * 220,
+          vy: (Math.random
