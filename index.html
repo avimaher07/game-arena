@@ -1213,4 +1213,32 @@ document.getElementById("openSettingsLobbyBtn").onclick = () => {
 document.getElementById("closeSettingsBtn").onclick = () => {
   document.getElementById("settingsModal").classList.add("hidden");
   if (!document.getElementById("clubModal").classList.contains("hidden")) {
-    rState.mode
+  if (!document.getElementById("clubModal").classList.contains("hidden")) {
+    rState.mode = "lobby";
+  } else if (rState.mode === "paused") {
+    rState.mode = "racing";
+  }
+};
+
+document.getElementById("toggleControlModeBtn").onclick = () => {
+  rState.controlType = rState.controlType === "steering" ? "buttons" : "steering";
+  document.getElementById("toggleControlModeBtn").textContent =
+    rState.controlType === "steering" ? "Steering Wheel" : "Left / Right";
+  renderSteeringControls();
+};
+
+document.getElementById("toggleMusicBtn").onclick = () => {
+  rState.musicEnabled = !rState.musicEnabled;
+  document.getElementById("toggleMusicBtn").textContent =
+    rState.musicEnabled ? "Audio: ON" : "Audio: OFF";
+  if (rState.musicEnabled) {
+    ClubAudio.ensure();
+    ClubAudio.startPreRaceLoop();
+  } else {
+    ClubAudio.stopPreRaceLoop();
+  }
+};
+
+</script>
+</body>
+</html>
